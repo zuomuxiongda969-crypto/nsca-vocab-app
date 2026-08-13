@@ -1,4 +1,4 @@
-const CACHE_NAME = "nsca-vocab-v2";
+const CACHE_NAME = "nsca-vocab-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",

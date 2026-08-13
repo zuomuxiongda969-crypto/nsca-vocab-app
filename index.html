@@ -25,7 +25,7 @@
 
 <dialog id="add-dialog">
   <form id="add-form" method="dialog">
-    <h2>単語を追加</h2>
+    <h2 id="dialog-title">単語を追加</h2>
 
     <label>
       英単語
@@ -51,12 +51,14 @@
 
     <div class="illustration-row">
       <button type="button" id="illustration-button" class="secondary-button">イラスト生成</button>
+      <button type="button" id="remove-illustration-button" class="secondary-button" hidden>画像を削除</button>
       <img id="illustration-preview" alt="生成されたイラスト" hidden />
     </div>
 
     <p id="add-status" class="status-text" aria-live="polite"></p>
 
     <div class="dialog-actions">
+      <button type="button" id="delete-word-button" class="danger-button" hidden>この単語を削除</button>
       <button type="button" id="cancel-button" class="secondary-button">キャンセル</button>
       <button type="submit" id="save-button" class="primary-button">保存</button>
     </div>

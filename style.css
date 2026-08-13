@@ -103,6 +103,25 @@ main {
   min-width: 0;
 }
 
+.word-card .term-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.icon-button {
+  border: none;
+  background: var(--accent-light);
+  color: var(--accent);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 .word-card .term-en {
   font-weight: 600;
   font-size: 1.05rem;
@@ -226,8 +245,20 @@ dialog::backdrop {
   color: var(--accent);
 }
 
+.danger-button {
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: #c0392b;
+  margin-right: auto;
+}
+
 .dialog-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;

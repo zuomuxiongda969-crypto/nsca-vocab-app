@@ -13,8 +13,11 @@ const openAddButtonEl = document.getElementById("open-add-button");
 const cancelButtonEl = document.getElementById("cancel-button");
 const assistButtonEl = document.getElementById("assist-button");
 const illustrationButtonEl = document.getElementById("illustration-button");
+const removeIllustrationButtonEl = document.getElementById("remove-illustration-button");
 const illustrationPreviewEl = document.getElementById("illustration-preview");
 const addStatusEl = document.getElementById("add-status");
+const dialogTitleEl = document.getElementById("dialog-title");
+const deleteWordButtonEl = document.getElementById("delete-word-button");
 
 const termEnEl = document.getElementById("term_en");
 const termJaEl = document.getElementById("term_ja");
@@ -23,6 +26,7 @@ const analogyEl = document.getElementById("analogy");
 
 let words = [];
 let pendingIllustrationUrl = "";
+let editingId = null;
 
 function escapeHtml(value) {
   const div = document.createElement("div");
@@ -56,8 +60,13 @@ function renderWords(list) {
           : `<div class="thumb-placeholder"></div>`
       }
       <div class="terms">
-        <div class="term-en">${escapeHtml(word.term_en)}</div>
-        <div class="term-ja">${escapeHtml(word.term_ja)}</div>
+        <div class="term-row">
+          <div>
+            <div class="term-en">${escapeHtml(word.term_en)}</div>
+            <div class="term-ja">${escapeHtml(word.term_ja)}</div>
+          </div>
+          <button type="button" class="icon-button edit-button" aria-label="編集">✎</button>
+        </div>
         <div class="details" hidden>
           ${word.role_description ? `<p><span class="label">役割・意味</span>${escapeHtml(word.role_description)}</p>` : ""}
           ${word.analogy ? `<p><span class="label">例え</span>${escapeHtml(word.analogy)}</p>` : ""}
@@ -67,6 +76,10 @@ function renderWords(list) {
     li.addEventListener("click", () => {
       const details = li.querySelector(".details");
       details.hidden = !details.hidden;
+    });
+    li.querySelector(".edit-button").addEventListener("click", (event) => {
+      event.stopPropagation();
+      openEditDialog(word);
     });
     wordListEl.appendChild(li);
   }
@@ -104,10 +117,32 @@ async function loadWords() {
 
 function resetForm() {
   addFormEl.reset();
+  editingId = null;
   pendingIllustrationUrl = "";
   illustrationPreviewEl.hidden = true;
   illustrationPreviewEl.src = "";
+  removeIllustrationButtonEl.hidden = true;
+  deleteWordButtonEl.hidden = true;
+  dialogTitleEl.textContent = "単語を追加";
   addStatusEl.textContent = "";
+}
+
+function openEditDialog(word) {
+  resetForm();
+  editingId = word.id;
+  dialogTitleEl.textContent = "単語を編集";
+  deleteWordButtonEl.hidden = false;
+  termEnEl.value = word.term_en ?? "";
+  termJaEl.value = word.term_ja ?? "";
+  roleDescriptionEl.value = word.role_description ?? "";
+  analogyEl.value = word.analogy ?? "";
+  pendingIllustrationUrl = word.illustration_url ?? "";
+  if (pendingIllustrationUrl) {
+    illustrationPreviewEl.src = pendingIllustrationUrl;
+    illustrationPreviewEl.hidden = false;
+    removeIllustrationButtonEl.hidden = false;
+  }
+  addDialogEl.showModal();
 }
 
 openAddButtonEl.addEventListener("click", () => {
@@ -117,6 +152,29 @@ openAddButtonEl.addEventListener("click", () => {
 
 cancelButtonEl.addEventListener("click", () => {
   addDialogEl.close();
+});
+
+removeIllustrationButtonEl.addEventListener("click", () => {
+  pendingIllustrationUrl = "";
+  illustrationPreviewEl.hidden = true;
+  illustrationPreviewEl.src = "";
+  removeIllustrationButtonEl.hidden = true;
+  addStatusEl.textContent = "画像を削除しました（保存すると反映されます）。";
+});
+
+deleteWordButtonEl.addEventListener("click", async () => {
+  if (!editingId) return;
+  if (!confirm("この単語を削除します。よろしいですか？")) return;
+  deleteWordButtonEl.disabled = true;
+  const { error } = await supabase.from("words").delete().eq("id", editingId);
+  deleteWordButtonEl.disabled = false;
+  if (error) {
+    console.error(error);
+    addStatusEl.textContent = "削除に失敗しました。";
+    return;
+  }
+  addDialogEl.close();
+  await loadWords();
 });
 
 searchInputEl.addEventListener("input", applySearch);
@@ -178,6 +236,7 @@ illustrationButtonEl.addEventListener("click", async () => {
     pendingIllustrationUrl = result.url;
     illustrationPreviewEl.src = result.url;
     illustrationPreviewEl.hidden = false;
+    removeIllustrationButtonEl.hidden = false;
     addStatusEl.textContent = "イラストを生成しました。";
   } catch (err) {
     console.error(err);
@@ -201,13 +260,17 @@ addFormEl.addEventListener("submit", async (event) => {
   saveButton.disabled = true;
   addStatusEl.textContent = "保存しています...";
 
-  const { error } = await supabase.from("words").insert({
+  const payload = {
     term_en: termEn,
     term_ja: termJa,
     role_description: roleDescriptionEl.value.trim() || null,
     analogy: analogyEl.value.trim() || null,
     illustration_url: pendingIllustrationUrl || null,
-  });
+  };
+
+  const { error } = editingId
+    ? await supabase.from("words").update(payload).eq("id", editingId)
+    : await supabase.from("words").insert(payload);
 
   saveButton.disabled = false;
 
