@@ -15,8 +15,9 @@ const SYSTEM_PROMPT = `あなたはNSCA(全米ストレングス&コンディシ
 
 {
   "term_ja": "日本語訳(簡潔に)",
-  "role_description": "NSCA/トレーニング理論における役割・意味の説明(2〜3文)",
-  "analogy": "バドミントンの動きや場面に例えた説明(2〜3文)"
+  "meaning_en": "その英単語自体の意味を説明する、平易な英語の一文定義(English definition of the term itself, not the NSCA role)",
+  "role_description": "NSCA/トレーニング理論における役割・意味の説明(2〜3文、日本語)",
+  "analogy": "バドミントンの動きや場面に例えた説明(2〜3文、日本語)"
 }`;
 
 Deno.serve(async (req) => {

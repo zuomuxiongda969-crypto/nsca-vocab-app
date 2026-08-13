@@ -21,6 +21,7 @@ const deleteWordButtonEl = document.getElementById("delete-word-button");
 
 const termEnEl = document.getElementById("term_en");
 const termJaEl = document.getElementById("term_ja");
+const meaningEnEl = document.getElementById("meaning_en");
 const roleDescriptionEl = document.getElementById("role_description");
 const analogyEl = document.getElementById("analogy");
 
@@ -68,6 +69,7 @@ function renderWords(list) {
           <button type="button" class="icon-button edit-button" aria-label="編集">✎</button>
         </div>
         <div class="details" hidden>
+          ${word.meaning_en ? `<p><span class="label">英語での意味</span>${escapeHtml(word.meaning_en)}</p>` : ""}
           ${word.role_description ? `<p><span class="label">役割・意味</span>${escapeHtml(word.role_description)}</p>` : ""}
           ${word.analogy ? `<p><span class="label">例え</span>${escapeHtml(word.analogy)}</p>` : ""}
         </div>
@@ -134,6 +136,7 @@ function openEditDialog(word) {
   deleteWordButtonEl.hidden = false;
   termEnEl.value = word.term_en ?? "";
   termJaEl.value = word.term_ja ?? "";
+  meaningEnEl.value = word.meaning_en ?? "";
   roleDescriptionEl.value = word.role_description ?? "";
   analogyEl.value = word.analogy ?? "";
   pendingIllustrationUrl = word.illustration_url ?? "";
@@ -208,6 +211,7 @@ assistButtonEl.addEventListener("click", async () => {
       term_ja: termJaEl.value.trim(),
     });
     if (result.term_ja && !termJaEl.value.trim()) termJaEl.value = result.term_ja;
+    if (result.meaning_en) meaningEnEl.value = result.meaning_en;
     if (result.role_description) roleDescriptionEl.value = result.role_description;
     if (result.analogy) analogyEl.value = result.analogy;
     addStatusEl.textContent = "提案を反映しました。内容を確認して編集してください。";
@@ -263,6 +267,7 @@ addFormEl.addEventListener("submit", async (event) => {
   const payload = {
     term_en: termEn,
     term_ja: termJa,
+    meaning_en: meaningEnEl.value.trim() || null,
     role_description: roleDescriptionEl.value.trim() || null,
     analogy: analogyEl.value.trim() || null,
     illustration_url: pendingIllustrationUrl || null,

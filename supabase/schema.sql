@@ -7,6 +7,7 @@ create table if not exists words (
   id uuid primary key default gen_random_uuid(),
   term_en text not null,
   term_ja text not null,
+  meaning_en text,
   role_description text,
   analogy text,
   illustration_url text,
