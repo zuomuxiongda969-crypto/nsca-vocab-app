@@ -262,6 +262,26 @@ addFormEl.addEventListener("submit", async (event) => {
   event.preventDefault();
   const saveButton = document.getElementById("save-button");
   saveButton.disabled = true;
+
+  if (!pendingIllustrationUrl) {
+    addStatusEl.textContent = "イラストを生成しています...";
+    try {
+      const result = await callEdgeFunction("generate-illustration", {
+        term_en: termEn,
+        term_ja: termJa,
+        role_description: roleDescriptionEl.value.trim(),
+        analogy: analogyEl.value.trim(),
+      });
+      pendingIllustrationUrl = result.url;
+      illustrationPreviewEl.src = result.url;
+      illustrationPreviewEl.hidden = false;
+      removeIllustrationButtonEl.hidden = false;
+    } catch (err) {
+      console.error(err);
+      addStatusEl.textContent = "イラスト生成に失敗しましたが、単語は保存します。";
+    }
+  }
+
   addStatusEl.textContent = "保存しています...";
 
   const payload = {

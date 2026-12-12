@@ -270,3 +270,9 @@ dialog::backdrop {
   color: var(--text-muted);
   margin: 0;
 }
+
+.hint-text {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: -6px 0 0;
+}

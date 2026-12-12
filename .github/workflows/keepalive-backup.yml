@@ -1,0 +1,36 @@
+# 週1回: Supabaseにアクセスして自動停止を防ぎ、全単語をJSONでバックアップする。
+# last-run.txt を毎回更新してコミットするのは、リポジトリの無活動で
+# このスケジュール自体が止まる(60日ルール)のを防ぐため。
+name: keepalive-and-backup
+
+on:
+  schedule:
+    - cron: "0 21 * * 0" # 日曜21:00 UTC = 月曜6:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch all words
+        run: |
+          URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' config.js)
+          KEY=$(grep -o 'sb_publishable_[A-Za-z0-9_-]*' config.js)
+          curl -sSf "$URL/rest/v1/words?select=*&order=created_at.asc" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            -o backup/words.json
+          echo "words: $(jq length backup/words.json)"
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > backup/last-run.txt
+
+      - name: Commit backup
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add backup
+          git commit -m "Weekly keepalive and words backup" || echo "nothing to commit"
+          git push
