@@ -11,8 +11,12 @@ create table if not exists words (
   role_description text,
   analogy text,
   illustration_url text,
+  chapter text,
   created_at timestamptz default now()
 );
+
+-- 既存DBへ後から章を足す場合
+alter table words add column if not exists chapter text;
 
 -- 個人利用の単発アプリのため、anonキーに対して全操作を許可するシンプルなポリシーにする。
 -- 注意: このURL/anonキーを知っていれば誰でも読み書きできる構成。公開リポジトリに

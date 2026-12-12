@@ -6,6 +6,10 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const wordListEl = document.getElementById("word-list");
 const emptyStateEl = document.getElementById("empty-state");
 const searchInputEl = document.getElementById("search-input");
+const chapterFilterEl = document.getElementById("chapter-filter");
+const chapterEl = document.getElementById("chapter");
+const chapterOptionsEl = document.getElementById("chapter-options");
+const NO_CHAPTER = "__none__";
 
 const addDialogEl = document.getElementById("add-dialog");
 const addFormEl = document.getElementById("add-form");
@@ -28,6 +32,7 @@ const analogyEl = document.getElementById("analogy");
 let words = [];
 let pendingIllustrationUrl = "";
 let editingId = null;
+let lastChapter = "";
 
 function escapeHtml(value) {
   const div = document.createElement("div");
@@ -63,6 +68,7 @@ function renderWords(list) {
       <div class="terms">
         <div class="term-row">
           <div>
+            ${word.chapter ? `<span class="chapter-badge">${escapeHtml(word.chapter)}</span>` : ""}
             <div class="term-en">${escapeHtml(word.term_en)}</div>
             <div class="term-ja">${escapeHtml(word.term_ja)}</div>
           </div>
@@ -87,19 +93,47 @@ function renderWords(list) {
   }
 }
 
+function chapterList() {
+  const set = new Set(words.map((w) => w.chapter).filter(Boolean));
+  return [...set].sort((x, y) => x.localeCompare(y, "ja", { numeric: true }));
+}
+
+function refreshChapterControls() {
+  const chapters = chapterList();
+  const current = chapterFilterEl.value;
+  chapterFilterEl.innerHTML =
+    `<option value="">すべての章 (${words.length})</option>` +
+    chapters
+      .map((ch) => {
+        const n = words.filter((w) => w.chapter === ch).length;
+        return `<option value="${escapeHtml(ch)}">${escapeHtml(ch)} (${n})</option>`;
+      })
+      .join("") +
+    (words.some((w) => !w.chapter) ? `<option value="${NO_CHAPTER}">章なし</option>` : "");
+  chapterFilterEl.value = [...chapterFilterEl.options].some((o) => o.value === current) ? current : "";
+  chapterOptionsEl.innerHTML = chapters.map((ch) => `<option value="${escapeHtml(ch)}"></option>`).join("");
+}
+
 function applySearch() {
   const query = searchInputEl.value.trim().toLowerCase();
-  if (!query) {
-    renderWords(words);
-    return;
+  const chapter = chapterFilterEl.value;
+  let filtered = words;
+  if (chapter) {
+    filtered = filtered
+      .filter((w) => (chapter === NO_CHAPTER ? !w.chapter : w.chapter === chapter))
+      .sort((x, y) => new Date(x.created_at) - new Date(y.created_at)); // 章の中は学んだ順
   }
-  const filtered = words.filter(
-    (w) =>
-      w.term_en?.toLowerCase().includes(query) ||
-      w.term_ja?.toLowerCase().includes(query)
-  );
+  if (query) {
+    filtered = filtered.filter(
+      (w) =>
+        w.term_en?.toLowerCase().includes(query) ||
+        w.term_ja?.toLowerCase().includes(query)
+    );
+  }
   renderWords(filtered);
 }
+
+chapterFilterEl.addEventListener("change", applySearch);
 
 async function loadWords() {
   const { data, error } = await supabase
@@ -114,6 +148,7 @@ async function loadWords() {
     return;
   }
   words = data ?? [];
+  refreshChapterControls();
   applySearch();
 }
 
@@ -134,6 +169,7 @@ function openEditDialog(word) {
   editingId = word.id;
   dialogTitleEl.textContent = "単語を編集";
   deleteWordButtonEl.hidden = false;
+  chapterEl.value = word.chapter ?? "";
   termEnEl.value = word.term_en ?? "";
   termJaEl.value = word.term_ja ?? "";
   meaningEnEl.value = word.meaning_en ?? "";
@@ -150,6 +186,9 @@ function openEditDialog(word) {
 
 openAddButtonEl.addEventListener("click", () => {
   resetForm();
+  // 直前に選んでいた章（絞り込み中ならその章）を初期値にする
+  const f = chapterFilterEl.value;
+  chapterEl.value = f && f !== NO_CHAPTER ? f : lastChapter;
   addDialogEl.showModal();
 });
 
@@ -176,6 +215,7 @@ deleteWordButtonEl.addEventListener("click", async () => {
     addStatusEl.textContent = "削除に失敗しました。";
     return;
   }
+  if (!editingId) lastChapter = payload.chapter ?? "";
   addDialogEl.close();
   await loadWords();
 });
@@ -285,6 +325,7 @@ addFormEl.addEventListener("submit", async (event) => {
   addStatusEl.textContent = "保存しています...";
 
   const payload = {
+    chapter: chapterEl.value.trim() || null,
     term_en: termEn,
     term_ja: termJa,
     meaning_en: meaningEnEl.value.trim() || null,

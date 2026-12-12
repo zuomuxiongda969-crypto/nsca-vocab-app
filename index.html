@@ -15,6 +15,9 @@
 <main>
   <div class="search-bar">
     <input id="search-input" type="search" placeholder="単語を検索 (英語 or 日本語)" autocomplete="off" />
+    <select id="chapter-filter" aria-label="章で絞り込み">
+      <option value="">すべての章</option>
+    </select>
   </div>
 
   <p id="empty-state" class="empty-state" hidden>まだ単語がありません。右下の + から追加してください。</p>
@@ -26,6 +29,12 @@
 <dialog id="add-dialog">
   <form id="add-form" method="dialog">
     <h2 id="dialog-title">単語を追加</h2>
+
+    <label>
+      章
+      <input id="chapter" name="chapter" type="text" list="chapter-options" placeholder="e.g. 第1章 運動と筋の解剖学" autocomplete="off" />
+      <datalist id="chapter-options"></datalist>
+    </label>
 
     <label>
       英単語
