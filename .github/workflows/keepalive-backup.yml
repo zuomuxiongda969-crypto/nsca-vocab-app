@@ -1,11 +1,11 @@
-# 週1回: Supabaseにアクセスして自動停止を防ぎ、全単語をJSONでバックアップする。
+# 毎日: Supabaseにアクセスして自動停止を防ぎ、全単語をJSONでバックアップする。
 # last-run.txt を毎回更新してコミットするのは、リポジトリの無活動で
 # このスケジュール自体が止まる(60日ルール)のを防ぐため。
 name: keepalive-and-backup
 
 on:
   schedule:
-    - cron: "0 21 * * 0" # 日曜21:00 UTC = 月曜6:00 JST
+    - cron: "0 21 * * *" # 毎日21:00 UTC = 毎朝6:00 JST
   workflow_dispatch:
 
 permissions:
@@ -32,5 +32,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add backup
-          git commit -m "Weekly keepalive and words backup" || echo "nothing to commit"
+          git commit -m "Daily keepalive and words backup" || echo "nothing to commit"
           git push
